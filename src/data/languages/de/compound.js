@@ -1,0 +1,25 @@
+// محتوى الألمانية (A1). معدّ بالذكاء الاصطناعي ولم يراجعه ناطق أصلي بعد.
+// حقل en = نص اللغة الهدف (الألمانية)، والأسماء تُكتب مع أداتها (der Tisch). المعرّفات تُضاف فقط ولا تُغيَّر أو يُعاد استخدامها.
+export const compound = [
+  {"id":"c-001","en":"Ich bin müde, ___ ich arbeite weiter.","ar":"أنا متعب لكنني أواصل العمل.","options":["aber","und","weil"],"answer":0,"note":"aber للتناقض، والفعل يبقى في المرتبة الثانية"},
+  {"id":"c-002","en":"Er trinkt Tee ___ Kaffee.","ar":"هو يشرب الشاي والقهوة.","options":["weil","und","aber"],"answer":1,"note":"und للإضافة"},
+  {"id":"c-003","en":"Möchtest du Tee ___ Kaffee?","ar":"هل تريد شاياً أم قهوة؟","options":["und","weil","oder"],"answer":2,"note":"oder للاختيار"},
+  {"id":"c-004","en":"Ich bleibe zu Hause, ___ ich krank bin.","ar":"أبقى في البيت لأنني مريض.","options":["weil","denn","und"],"answer":0,"note":"weil: الفعل (bin) يذهب إلى آخر الجملة"},
+  {"id":"c-005","en":"Ich bleibe zu Hause, ___ ich bin krank.","ar":"أبقى في البيت لأنني مريض.","options":["dass","denn","weil"],"answer":1,"note":"denn: الفعل يبقى في المرتبة الثانية (ich bin)"},
+  {"id":"c-006","en":"Ich weiß, ___ er heute kommt.","ar":"أعرف أنه سيأتي اليوم.","options":["weil","aber","dass"],"answer":2,"note":"dass = أن، والفعل في آخر الجملة"},
+  {"id":"c-007","en":"___ es regnet, bleiben wir zu Hause.","ar":"لأن المطر ينزل نبقى في البيت.","options":["Weil","Dass","Aber"],"answer":0,"note":"جملة weil في البداية: بعد الفاصلة يأتي الفعل مباشرة (bleiben wir)"},
+  {"id":"c-008","en":"___ es regnet, gehen wir spazieren.","ar":"رغم أن المطر ينزل نذهب للتنزه.","options":["Und","Obwohl","Weil"],"answer":1,"note":"obwohl = رغم أن، والفعل في آخر جملتها"},
+  {"id":"c-009","en":"___ ich Zeit habe, rufe ich dich an.","ar":"عندما يكون عندي وقت أتصل بك.","options":["Aber","Oder","Wenn"],"answer":2,"note":"wenn = عندما / إذا"},
+  {"id":"c-010","en":"Ich lerne Deutsch, ___ ich in Deutschland arbeiten möchte.","ar":"أتعلم الألمانية لأنني أريد العمل في ألمانيا.","options":["weil","aber","oder"],"answer":0,"note":"weil للسبب، والفعل المساعد في آخر الجملة"},
+  {"id":"c-011","en":"Ich habe Hunger, ___ esse ich jetzt.","ar":"أنا جائع، لذلك آكل الآن.","options":["dass","deshalb","weil"],"answer":1,"note":"deshalb = لذلك، والفعل يأتي مباشرة بعدها (deshalb esse ich)"},
+  {"id":"c-012","en":"Sie lernt viel, ___ sie die Prüfung besteht.","ar":"هي تدرس كثيراً كي تنجح في الامتحان.","options":["aber","und","damit"],"answer":2,"note":"damit = كي / لكي، والفعل في آخر الجملة"},
+  {"id":"c-013","en":"Ich weiß nicht, ___ er kommt.","ar":"لا أعرف إن كان سيأتي.","options":["ob","dass","weil"],"answer":0,"note":"ob = إن كان / ما إذا"},
+  {"id":"c-014","en":"___ ich ein Kind war, wohnte ich in Kairo.","ar":"عندما كنت طفلاً كنت أسكن في القاهرة.","options":["Ob","Als","Wenn"],"answer":1,"note":"als لحدث أو فترة في الماضي، وwenn للتكرار أو المضارع"},
+  {"id":"c-015","en":"Er sagt, ___ er Hunger hat.","ar":"هو يقول إنه جائع.","options":["aber","oder","dass"],"answer":2,"note":"dass تفتتح جملة فرعية والفعل في آخرها"},
+  {"id":"c-016","en":"Sie ist nicht nur klug, ___ auch freundlich.","ar":"هي ليست ذكية فحسب بل لطيفة أيضاً.","options":["sondern","weil","dass"],"answer":0,"note":"nicht nur ... sondern auch = ليس فقط ... بل أيضاً"},
+  {"id":"c-017","en":"Das ist nicht mein Bruder, ___ mein Freund.","ar":"هذا ليس أخي بل صديقي.","options":["weil","sondern","und"],"answer":1,"note":"sondern بعد النفي لتصحيح المعلومة"},
+  {"id":"c-018","en":"Ich bleibe hier, ___ du kommst.","ar":"سأبقى هنا حتى تأتي.","options":["aber","oder","bis"],"answer":2,"note":"bis = حتى"},
+  {"id":"c-019","en":"___ ich schlafe, lese ich ein Buch.","ar":"قبل أن أنام أقرأ كتاباً.","options":["Bevor","Dass","Aber"],"answer":0,"note":"bevor = قبل أن، والفعل في آخر جملتها"},
+  {"id":"c-020","en":"___ ich gegessen habe, gehe ich spazieren.","ar":"بعد أن أكلت أذهب للتنزه.","options":["Oder","Nachdem","Dass"],"answer":1,"note":"nachdem = بعد أن، والفعل المساعد habe في آخر جملتها"},
+  {"id":"c-021","en":"Ich mag Tee, ___ ich mag keinen Kaffee.","ar":"أحب الشاي لكنني لا أحب القهوة.","options":["weil","dass","aber"],"answer":2,"note":"aber للتناقض، والفعل يبقى في المرتبة الثانية"},
+];

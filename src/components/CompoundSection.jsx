@@ -3,7 +3,7 @@ import Quiz from './Quiz.jsx';
 import { compoundQuiz } from '../modules/quiz.js';
 import { speak } from './speech.js';
 
-export default function CompoundSection({ items, onAnswer }) {
+export default function CompoundSection({ items, onAnswer, connectors }) {
   const [qs, setQs] = useState(null);
   const [open, setOpen] = useState(false);
   if (qs) return <Quiz qs={qs} onAnswer={onAnswer} onFinish={() => setQs(null)} />;
@@ -15,7 +15,7 @@ export default function CompoundSection({ items, onAnswer }) {
       </div>
       {open && (
         <div className="card rule">
-          and: إضافة · but: تناقض · so: نتيجة · because: سبب · or: اختيار · although: رغم أن · however: ومع ذلك · when/while/until: زمن · who/which/where/whose: جمل وصل · if/unless: شرط
+          {connectors || 'and: إضافة · but: تناقض · so: نتيجة · because: سبب · or: اختيار · although: رغم أن · however: ومع ذلك · when/while/until: زمن · who/which/where/whose: جمل وصل · if/unless: شرط'}
         </div>
       )}
       {items.map((x) => (

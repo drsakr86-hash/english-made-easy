@@ -1,8 +1,27 @@
-// سلوك V1 كما هو: نطق en-US بسرعة 0.9 وفشل صامت. (تحسين الكشف عن الدعم في مرحلة لاحقة)
+// لغة النطق والتعرف على الكلام. الافتراضي en-US (سلوك V1)، وتضبطها واجهة التطبيق عند تبديل لغة التعلم.
+let speechLang = 'en-US';
+export const setSpeechLang = (code) => {
+  speechLang = code || 'en-US';
+};
+export const getSpeechLang = () => speechLang;
+
+/** هل يوجد صوت على الجهاز للغة المحددة؟ يرجع null إن تعذر الكشف (الأصوات قد تُحمَّل متأخراً). */
+export function hasVoiceFor(code = speechLang) {
+  try {
+    const voices = speechSynthesis.getVoices();
+    if (!voices || !voices.length) return null;
+    const base = String(code).slice(0, 2).toLowerCase();
+    return voices.some((v) => String(v.lang).toLowerCase().startsWith(base));
+  } catch {
+    return null;
+  }
+}
+
+// سلوك V1: سرعة 0.9 وفشل صامت. (تحسين الكشف عن الدعم في مرحلة لاحقة)
 export function speak(t) {
   try {
     const u = new SpeechSynthesisUtterance(t);
-    u.lang = 'en-US';
+    u.lang = speechLang;
     u.rate = 0.9;
     speechSynthesis.cancel();
     speechSynthesis.speak(u);
@@ -28,7 +47,7 @@ export function speakLines(lines, rate, onEnd) {
     if (stopped) return;
     if (i >= lines.length) { if (onEnd) onEnd(); return; }
     const u = new SpeechSynthesisUtterance(lines[i][1]);
-    u.lang = 'en-US';
+    u.lang = speechLang;
     u.rate = rate;
     u.pitch = lines[i][0] === 'A' ? 1 : 0.75;
     u.onend = () => next(i + 1);

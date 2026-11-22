@@ -74,7 +74,7 @@ function AnswerKey({ ws }) {
   );
 }
 
-export default function PrintSection({ content, progress }) {
+export default function PrintSection({ content, progress, target = 'بالإنجليزية', connectorEg }) {
   const [section, setSection] = useState('words');
   const [kinds, setKinds] = useState({});
   const [count, setCount] = useState(20);
@@ -94,7 +94,7 @@ export default function PrintSection({ content, progress }) {
     const items = isLessons(section)
       ? list.filter((l) => lessonIds.includes(l.id))
       : pickItems(list, { onlyNew: onlyNew && VOCAB_SECTIONS.includes(section), known: progress[section] || [], count, random }, rng);
-    return buildWorksheet({ section, kind, items, rng });
+    return buildWorksheet({ section, kind, items, rng, target, connectorEg });
     // lessonIds يتغير مرجعه كل رسم؛ المفتاح النصي يكفي
     // eslint-disable-next-line
   }, [section, kind, count, onlyNew, random, seed, list, progress, lessonIds.join(',')]);
@@ -115,7 +115,7 @@ export default function PrintSection({ content, progress }) {
         </div>
         <div className="lbl">نوع الورقة</div>
         <div className="wrap">
-          {KINDS[section].map(([k, label]) => <button key={k} className={'pill' + (kind === k ? ' on' : '')} onClick={() => setKinds({ ...kinds, [section]: k })}>{label}</button>)}
+          {KINDS[section].map(([k, label]) => <button key={k} className={'pill' + (kind === k ? ' on' : '')} onClick={() => setKinds({ ...kinds, [section]: k })}>{label.replace('بالإنجليزية', target)}</button>)}
         </div>
         {!isLessons(section) && (
           <>

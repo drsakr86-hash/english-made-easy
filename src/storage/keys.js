@@ -24,6 +24,7 @@ export const KEYS = {
   userwords: 'eme.userwords',
   tutor: 'eme.tutor',
   basics: 'eme.basics',
+  lang: 'eme.lang', // لغة التعلم النشطة (خارج نطاق أي لغة)
 };
 
 export const SCHEMA_VERSION = 2;

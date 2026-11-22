@@ -6,7 +6,7 @@ import { addAssistant, addUser, bumpUsage, canSend, contextFor, endConversation,
 import { compareSpoken, PRONUNCIATION_NOTE } from '../engines/ai/pronunciation.js';
 import { checkFixed } from '../engines/skills/skills.js';
 import { loadTutor, saveTutor, loadEndpoint, saveEndpoint, loadToken, saveToken } from '../storage/tutor.js';
-import { speak } from './speech.js';
+import { speak, getSpeechLang } from './speech.js';
 import { AdviceList } from './ReportSection.jsx';
 import { weeklyReport } from '../engines/progress/intelligence.js';
 
@@ -59,7 +59,7 @@ function Pronunciation({ phrases }) {
     setErr(''); setRes(null);
     try {
       const r = new SR();
-      r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
+      r.lang = getSpeechLang(); r.interimResults = false; r.maxAlternatives = 1;
       r.onresult = (e) => { setRes({ heard: e.results[0][0].transcript, cmp: compareSpoken(target, e.results[0][0].transcript) }); };
       r.onerror = (e) => setErr(e.error === 'not-allowed' ? 'لم يُسمح باستخدام الميكروفون. فعّله من إعدادات المتصفح.' : 'تعذر التعرف على الصوت. أعد المحاولة.');
       r.onend = () => setListening(false);
@@ -101,7 +101,7 @@ function Dictate({ onText }) {
     setErr('');
     try {
       const r = new SR();
-      r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 1;
+      r.lang = getSpeechLang(); r.interimResults = false; r.maxAlternatives = 1;
       r.onresult = (e) => { const t = e.results[0][0].transcript; if (t) onText(t); };
       r.onerror = (e) => setErr(e.error === 'not-allowed' ? 'لم يُسمح باستخدام الميكروفون. فعّله من إعدادات المتصفح.' : 'تعذر التعرف على الصوت. أعد المحاولة.');
       r.onend = () => setListening(false);
@@ -114,13 +114,13 @@ function Dictate({ onText }) {
   };
   return (
     <>
-      <button className="btn" disabled={listening} onClick={start} aria-label="تحدث بالإنجليزية">{listening ? 'أستمع…' : '🎤'}</button>
+      <button className="btn" disabled={listening} onClick={start} aria-label={getSpeechLang().startsWith('de') ? 'تحدث بالألمانية' : 'تحدث بالإنجليزية'}>{listening ? 'أستمع…' : '🎤'}</button>
       {err && <div className="notice err" style={{ width: '100%' }}>{err}</div>}
     </>
   );
 }
 
-export default function TutorSection({ backend, readOnly, level, onSaveVocab, log, client: injected, getIntel, onGo }) {
+export default function TutorSection({ backend, readOnly, lang = 'en', level, onSaveVocab, log, client: injected, getIntel, onGo }) {
   const [sub, setSub] = useState('chat');
   const [tutor, setTutor] = useState(() => (readOnly ? loadTutor({ getItem: () => null }) : loadTutor(backend)));
   const tutorRef = useRef(tutor);
@@ -129,7 +129,7 @@ export default function TutorSection({ backend, readOnly, level, onSaveVocab, lo
   const [token, setToken] = useState(() => (readOnly ? '' : loadToken(backend)));
   const [health, setHealth] = useState(null);
   const [openId, setOpenId] = useState(null);
-  const [setup, setSetup] = useState({ mode: 'conversation', scenarioId: 'airport', topicId: 'daily', level: LEVELS.includes(level) ? level : level === 'Pre-A1' ? 'A1' : 'A2', correctionMode: 'instant' });
+  const [setup, setSetup] = useState({ mode: 'conversation', scenarioId: 'airport', topicId: 'daily', level: LEVELS.includes(level) ? level : level === 'Pre-A1' ? 'A1' : lang === 'en' ? 'A2' : 'A1', correctionMode: 'instant' });
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -153,7 +153,7 @@ export default function TutorSection({ backend, readOnly, level, onSaveVocab, lo
     const now = new Date();
     if (!canSend(tutorRef.current.usage, now)) { setError('daily_user_cap'); return; }
     setBusy(true); setError(null);
-    const out = await client.chat({ level: c.level, mode: c.mode, scenarioId: c.scenarioId || undefined, topicId: c.topicId || undefined, correctionMode: c.correctionMode, messages: contextFor(c) });
+    const out = await client.chat({ lang, level: c.level, mode: c.mode, scenarioId: c.scenarioId || undefined, topicId: c.topicId || undefined, correctionMode: c.correctionMode, messages: contextFor(c) });
     setBusy(false);
     if (!out.ok) { setError(out.error); return; }
     put({ ...addAssistant(tutorRef.current, id, out, new Date()), usage: bumpUsage(tutorRef.current.usage, new Date()) });
@@ -215,7 +215,7 @@ export default function TutorSection({ backend, readOnly, level, onSaveVocab, lo
         <Suggested conv={conv} onSave={onSaveVocab} markSavedFn={(en) => put(markSaved(tutorRef.current, conv.id, en))} />
         {!ended ? (
           <div>
-            <textarea className="inp" style={{ minHeight: 70 }} placeholder="Type your answer…" value={text} onChange={(e) => setText(e.target.value)} />
+            <textarea className="inp" style={{ minHeight: 70 }} placeholder={lang === 'de' ? 'Schreibe deine Antwort…' : 'Type your answer…'} value={text} onChange={(e) => setText(e.target.value)} />
             <div className="row" style={{ marginTop: 6 }}>
               <button className="btn on" disabled={busy || !text.trim()} onClick={send}>إرسال</button>
               <Dictate onText={(t) => setText((prev) => (prev.trim() ? prev.trim() + ' ' : '') + t)} />

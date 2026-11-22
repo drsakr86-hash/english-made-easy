@@ -3,6 +3,9 @@ import Quiz from './Quiz.jsx';
 import { speak } from './speech.js';
 import { vocabQuiz } from '../modules/quiz.js';
 
+// لون الجنس النحوي للأسماء الألمانية (يرافقه دائماً نص الأداة نفسها، فلا يعتمد المعنى على اللون وحده).
+const GENDER_COLOR = { der: '#2563eb', die: '#dc2626', das: '#16a34a' };
+
 export default function VocabSection({ list, known, onToggle, onAnswer }) {
   const [qs, setQs] = useState(null);
   const [filter, setFilter] = useState('all');
@@ -21,7 +24,7 @@ export default function VocabSection({ list, known, onToggle, onAnswer }) {
       {shown.map((it) => (
         <div className={'card word' + (known.includes(it.id) ? ' known' : '')} key={it.id}>
           <div className="top">
-            <div><div className="en">{it.en}</div><div className="ar">{it.ar}</div></div>
+            <div><div className="en" style={it.pos === 'noun' && GENDER_COLOR[it.en.split(' ')[0]] ? { color: GENDER_COLOR[it.en.split(' ')[0]] } : undefined}>{it.en}</div><div className="ar">{it.ar}</div>{it.plural && <div className="small">الجمع: <span style={{ direction: 'ltr', display: 'inline-block' }}>{it.plural}</span></div>}</div>
             <div>
               <button className="ic" onClick={() => speak(it.en)} title="نطق">🔊</button>{' '}
               <button className="ic" onClick={() => onToggle(it.id)} title="أتقنتها">{known.includes(it.id) ? '✅' : '⬜'}</button>

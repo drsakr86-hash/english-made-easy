@@ -2,11 +2,11 @@ import { useState } from 'react';
 import Quiz from './Quiz.jsx';
 import { reviewQuiz } from '../modules/quiz.js';
 import { dueItems, nextDueAt, summarize } from '../engines/review/review.js';
-import * as content from '../data/legacy-content/index.js';
+import * as defaultContent from '../data/legacy-content/index.js';
 
 const fmt = (d) => d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
 
-export default function ReviewSection({ records, userwords, onAnswer }) {
+export default function ReviewSection({ records, userwords, onAnswer, content = defaultContent }) {
   const [qs, setQs] = useState(null);
   const [now, setNow] = useState(() => new Date());
   if (qs) return <Quiz qs={qs} onAnswer={onAnswer} onFinish={() => { setNow(new Date()); setQs(null); }} />;

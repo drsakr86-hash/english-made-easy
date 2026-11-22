@@ -3,12 +3,12 @@ import Quiz from './Quiz.jsx';
 import { speak } from './speech.js';
 import { reviewQuiz, grammarQuiz, passed } from '../modules/quiz.js';
 import { MINUTE_OPTIONS, tasksDone } from '../engines/learning/plan.js';
-import * as content from '../data/legacy-content/index.js';
+import * as defaultContent from '../data/legacy-content/index.js';
 
-const speakItems = (ids) => ids.map((id) => [...content.expressions, ...content.idioms].find((x) => x.id === id)).filter(Boolean);
+const speakItems = (ids, content) => ids.map((id) => [...content.expressions, ...content.idioms].find((x) => x.id === id)).filter(Boolean);
 
-function SpeakDrill({ task, onDone }) {
-  const items = speakItems(task.itemIds);
+function SpeakDrill({ task, onDone, content }) {
+  const items = speakItems(task.itemIds, content);
   const [said, setSaid] = useState([]);
   const toggle = (id) => setSaid((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   return (
@@ -31,7 +31,7 @@ function SpeakDrill({ task, onDone }) {
   );
 }
 
-function GrammarTask({ task, onDone, onResult }) {
+function GrammarTask({ task, onDone, onResult, content }) {
   const lesson = content.grammar.find((g) => g.id === task.itemIds[0]);
   const [started, setStarted] = useState(false);
   if (!started) {
@@ -52,14 +52,14 @@ function GrammarTask({ task, onDone, onResult }) {
   );
 }
 
-export default function PlanSection({ userwords, plan, minutes, onMinutes, onCreate, onTaskDone, onClose, onAnswer, onGrammarResult }) {
+export default function PlanSection({ content = defaultContent, userwords, plan, minutes, onMinutes, onCreate, onTaskDone, onClose, onAnswer, onGrammarResult }) {
   const [running, setRunning] = useState(null);
 
   if (running) {
     const finish = () => { onTaskDone(running.id); setRunning(null); };
     const back = <button className="btn" style={{ marginBottom: 8 }} onClick={() => setRunning(null)}>رجوع للخطة</button>;
-    if (running.kind === 'speak') return <div>{back}<SpeakDrill task={running} onDone={finish} /></div>;
-    if (running.kind === 'grammar') return <div>{back}<GrammarTask task={running} onDone={finish} onResult={onGrammarResult} /></div>;
+    if (running.kind === 'speak') return <div>{back}<SpeakDrill task={running} onDone={finish} content={content} /></div>;
+    if (running.kind === 'grammar') return <div>{back}<GrammarTask task={running} onDone={finish} onResult={onGrammarResult} content={content} /></div>;
     return <Quiz qs={reviewQuiz(running.itemIds, { ...content, userwords })} onAnswer={onAnswer} onFinish={finish} />;
   }
 

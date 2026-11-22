@@ -1,6 +1,10 @@
 // منطق مشترك بين الواجهة والخادم الوسيط: بناء التعليمات والتحقق من الطلب وتحليل الرد.
 // لا يعتمد على المتصفح ولا على Node (ES نقي).
 import { scenarios, topics } from '../../data/tutor/scenarios.js';
+import { isLang, DEFAULT_LANG } from '../../languages/registry.js';
+
+// اسم لغة التعلم داخل تعليمات النموذج. الشرح والتصحيح يبقيان بالعربية دائماً.
+export const LANG_NAME = { en: 'English', de: 'German' };
 
 export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 export const CORRECTION_MODES = ['instant', 'after'];
@@ -16,18 +20,21 @@ const LEVEL_STYLE = {
 };
 
 /** تعليمات النظام تُبنى في الخادم فقط من معلمات تم التحقق منها (لا يرسل العميل نص التعليمات). */
-export function buildSystemPrompt({ level, mode, scenarioId, topicId }) {
+export function buildSystemPrompt({ level, mode, scenarioId, topicId, lang = DEFAULT_LANG }) {
+  const code = isLang(lang) ? lang : DEFAULT_LANG;
+  const L = LANG_NAME[code];
+  const isEn = code === 'en'; // نص الإنجليزية يبقى حرفياً كما كان قبل تعدد اللغات
   const sc = scenarios.find((s) => s.id === scenarioId);
   const tp = topics.find((t) => t.id === topicId);
   const lines = [
-    'You are an English tutor inside a learning app for Arabic-speaking learners.',
-    `Learner level (CEFR, estimated): ${level}. ${LEVEL_STYLE[level]}`,
-    'Always stay in English for the conversation; never answer in Arabic. Be warm and encouraging. Encourage full-sentence answers.',
+    `You are ${isEn ? 'an' : 'a'} ${L} tutor inside a learning app for Arabic-speaking learners.`,
+    `Learner level (CEFR, estimated): ${level}. ${LEVEL_STYLE[level].replaceAll('English', L)}`,
+    `Always stay in ${L} for the conversation; never answer in Arabic${isEn ? '' : ' (only the "explanation" field is Arabic)'}. Be warm and encouraging. Encourage full-sentence answers.`,
     'Never invent grammar rules or facts. If unsure, say so briefly.',
     'Do not ask for or use personal data (full name, phone, address, ID, passwords).',
   ];
   if (mode === 'writing') {
-    lines.push('Writing review: the learner message is a short text they wrote. Do not continue a conversation. In "reply" give 1-2 sentences of encouraging feedback in English about the content. In "corrections" list up to 5 real mistakes, each with the learner\'s FULL original sentence and the FULL corrected sentence.');
+    lines.push(`Writing review: the learner message is a short text they wrote. Do not continue a conversation. In "reply" give 1-2 sentences of encouraging feedback in ${L} about the content. In "corrections" list up to 5 real mistakes, each with the learner's FULL original sentence and the FULL corrected sentence.`);
   } else if (mode === 'roleplay' && sc) {
     lines.push(`Role-play: you play ${sc.aiRole}. The learner plays ${sc.learnerRole}. Goal: ${sc.goal}. Stay in your role and move the scene forward.`);
   } else {
@@ -35,7 +42,7 @@ export function buildSystemPrompt({ level, mode, scenarioId, topicId }) {
   }
   lines.push(
     'Reply ONLY with one JSON object, no markdown, in this exact shape:',
-    '{"reply": string (your next message, English), "corrections": [{"original": string, "corrected": string, "explanation": string (Arabic, one short sentence), "example": string (English)}], "newWords": [{"en": string, "ar": string, "ex": string, "exAr": string}]}',
+    `{"reply": string (your next message, ${L}), "corrections": [{"original": string, "corrected": string, "explanation": string (Arabic, one short sentence), "example": string (${L})}], "newWords": [{"en": string${code === 'de' ? ' (the German word; for nouns include the article, e.g. "der Tisch")' : ''}, "ar": string, "ex": string, "exAr": string}]}`,
     mode === 'writing'
       ? 'corrections: real mistakes in the learner\'s text (max 5), else []. "original" and "corrected" must each be the FULL sentence (before and after the fix), not a fragment. newWords: [].'
       : 'corrections: only real mistakes in the learner\'s LAST message (max 2), else []. "original" and "corrected" must each be the learner\'s FULL sentence (before and after the fix), not a fragment. newWords: up to 2 useful words from your reply at the learner\'s level, else [].',
@@ -54,6 +61,8 @@ export function validateChatRequest(body) {
   if (!['conversation', 'roleplay', 'writing'].includes(mode)) return { ok: false, error: 'bad_mode' };
   if (mode === 'roleplay' && !scenarios.some((s) => s.id === body.scenarioId)) return { ok: false, error: 'bad_scenario' };
   if (body.topicId !== undefined && !topics.some((t) => t.id === body.topicId)) return { ok: false, error: 'bad_topic' };
+  const lang = body.lang ?? DEFAULT_LANG;
+  if (!isLang(lang)) return { ok: false, error: 'bad_lang' };
   const correctionMode = body.correctionMode ?? 'instant';
   if (!CORRECTION_MODES.includes(correctionMode)) return { ok: false, error: 'bad_correction_mode' };
   const m = body.messages;
@@ -66,7 +75,7 @@ export function validateChatRequest(body) {
   if (total > LIMITS.maxTotalChars || m[m.length - 1].role !== 'user') return { ok: false, error: 'bad_messages' };
   return {
     ok: true,
-    value: { level, mode, scenarioId: mode === 'roleplay' ? body.scenarioId : undefined, topicId: body.topicId, correctionMode, messages: m.map((x) => ({ role: x.role, content: x.content })) },
+    value: { lang, level, mode, scenarioId: mode === 'roleplay' ? body.scenarioId : undefined, topicId: body.topicId, correctionMode, messages: m.map((x) => ({ role: x.role, content: x.content })) },
   };
 }
 

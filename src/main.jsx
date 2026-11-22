@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/app.css';
-import App from './app/App.jsx';
+import Root from './app/Root.jsx';
 import * as content from './data/legacy-content/index.js';
 import { runMigration } from './storage/migration.js';
 
@@ -10,7 +10,7 @@ const migration = runMigration(window.localStorage, content);
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App backend={window.localStorage} migration={migration} />
+    <Root rawBackend={window.localStorage} migration={migration} />
   </StrictMode>,
 );
 

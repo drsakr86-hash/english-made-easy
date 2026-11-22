@@ -1,5 +1,6 @@
-import { useState, useRef } from 'react';
-import * as content from '../data/legacy-content/index.js';
+import { useState, useRef, useEffect } from 'react';
+import { getLanguage, LANG_CODES, META } from '../languages/index.js';
+import { setSpeechLang, hasVoiceFor } from '../components/speech.js';
 import VocabSection from '../components/VocabSection.jsx';
 import GrammarSection from '../components/GrammarSection.jsx';
 import CompoundSection from '../components/CompoundSection.jsx';
@@ -46,12 +47,40 @@ const LEARN = [
   ['print', 'طباعة'],
 ];
 const inLearn = (t) => LEARN.some(([k]) => k === t);
+// وحدات لا تتوفر في لغة ما (features) تُخفى من الشريط، ولا يُفتح تبويب محفوظ لها.
+const NEEDS = { basics: 'basics', placement: 'placement', skills: 'skills' };
+const available = (t, features) => !NEEDS[t] || features[NEEDS[t]] !== false;
 
-export default function App({ backend, migration }) {
+// backend: مخزن اللغة النشطة (مفصول بالبادئة لغير الإنجليزية). rawBackend: المخزن الخام للنسخ الاحتياطي الشامل.
+export default function App({ backend, migration, lang = getLanguage('en'), rawBackend, onLang }) {
+  const content = lang.content;
+  const features = lang.features;
   const readOnly = migration.state === 'failed';
+  useEffect(() => {
+    setSpeechLang(lang.speech);
+  }, [lang.speech]);
+  // الأصوات تُحمَّل متأخراً في المتصفحات، والتنبيه يخص اللغات غير الإنجليزية فقط (سلوك الإنجليزية لا يتغير).
+  const [noVoice, setNoVoice] = useState(false);
+  useEffect(() => {
+    if (lang.code === 'en') return undefined;
+    const check = () => setNoVoice(hasVoiceFor(lang.speech) === false);
+    check();
+    let synth = null;
+    try {
+      synth = speechSynthesis;
+    } catch {
+      synth = null;
+    }
+    if (!synth || !synth.addEventListener) return undefined;
+    synth.addEventListener('voiceschanged', check);
+    return () => synth.removeEventListener('voiceschanged', check);
+  }, [lang.code, lang.speech]);
   const [inviteSaved] = useState(() => !readOnly && typeof window !== 'undefined' && consumeInviteFromHash(backend, window.location, window.history));
   const [progress, setProgress] = useState(() => (readOnly ? loadProgress({ getItem: () => null }) : loadProgress(backend)));
-  const [tab, setTab] = useState(() => (readOnly ? 'words' : loadTab(backend)));
+  const [tab, setTab] = useState(() => {
+    const t = readOnly ? 'words' : loadTab(backend);
+    return available(t, features) ? t : 'dashboard';
+  });
   const [saveFailed, setSaveFailed] = useState(false);
   const [review, setReview] = useState(() => (readOnly ? {} : loadReview(backend)));
   const reviewRef = useRef(review);
@@ -193,8 +222,22 @@ export default function App({ backend, migration }) {
 
   return (
     <div>
-      <h1>English Made Easy</h1>
+      <h1>{lang.title}</h1>
       <div className="sub">كلمات · تعبيرات · مصطلحات · قواعد · جمل مركبة</div>
+      {onLang && (
+        <div className="row" style={{ margin: '6px 0' }}>
+          <label htmlFor="lang-pick" style={{ fontSize: 13, opacity: 0.8 }}>لغة التعلم:</label>{' '}
+          <select id="lang-pick" value={lang.code} onChange={(e) => onLang(e.target.value)}>
+            {LANG_CODES.map((c) => (
+              <option key={c} value={c}>{META[c].label} — {META[c].native}</option>
+            ))}
+          </select>
+        </div>
+      )}
+      {lang.reviewed === false && (
+        <div className="notice">محتوى {lang.label} أُعدّ بالذكاء الاصطناعي ولم يراجعه ناطق أصلي بعد. قد تجد أخطاء، فتحقق من القواعد المهمة من مصدر آخر.</div>
+      )}
+      {noVoice && <div className="notice">جهازك لا يحوي صوتاً لنطق {lang.label}، فلن يعمل زر النطق 🔊 حتى تضيف صوتاً لهذه اللغة من إعدادات النطق في جهازك أو متصفحك.</div>}
       {inviteSaved && <div className="notice">تم حفظ رمز الدخول على هذا الجهاز. افتح تبويب المدرس وابدأ.</div>}
       {readOnly && (
         <div className="notice err">
@@ -206,34 +249,34 @@ export default function App({ backend, migration }) {
       )}
       {saveFailed && <div className="notice">تعذر حفظ التقدم في المتصفح (قد تكون المساحة ممتلئة أو التصفح خاصاً).</div>}
       <div className="tabs">
-        {TABS.map(([k, label]) => (
+        {TABS.filter(([k]) => available(k, features)).map(([k, label]) => (
           <button key={k} className={'tab' + ((k === 'learn' ? inLearn(tab) : tab === k) ? ' on' : '')} onClick={() => changeTab(k)}>{label}</button>
         ))}
       </div>
       {inLearn(tab) && (
         <div className="tabs">
-          {LEARN.map(([k, label]) => (
+          {LEARN.filter(([k]) => available(k, features)).map(([k, label]) => (
             <button key={k} className={'subtab' + (tab === k ? ' on' : '')} onClick={() => changeTab(k)}>{label}</button>
           ))}
         </div>
       )}
       <div className="print-host" style={{ marginTop: 10 }}>
-        {tab === 'dashboard' && <Dashboard progress={progress} review={review} activity={activity} placement={latestPlacement(placements)} plan={plans[today] || null} onGo={changeTab} />}
+        {tab === 'dashboard' && <Dashboard progress={progress} review={review} activity={activity} placement={latestPlacement(placements)} plan={plans[today] || null} onGo={changeTab} content={content} features={features} />}
         {['words', 'expressions', 'idioms'].includes(tab) && (
           <VocabSection key={tab} list={content[tab]} known={progress[tab]} onToggle={toggle(tab)} onAnswer={(q, ok) => record(q.itemId, ok)} />
         )}
         {tab === 'basics' && <GrammarSection lessons={content.basics} done={basics.done} onComplete={completeBasic} onResult={record} unit="درساً" />}
         {tab === 'grammar' && <GrammarSection lessons={content.grammar} done={progress.grammar} onComplete={complete} onResult={record} />}
-        {tab === 'plan' && <PlanSection userwords={userwords} plan={plans[today] || null} minutes={planMinutes} onMinutes={changeMinutes} onCreate={createPlan} onTaskDone={planTaskDone} onClose={endSession} onAnswer={(q, ok) => record(q.itemId, ok)} onGrammarResult={grammarFinish} />}
+        {tab === 'plan' && <PlanSection content={content} userwords={userwords} plan={plans[today] || null} minutes={planMinutes} onMinutes={changeMinutes} onCreate={createPlan} onTaskDone={planTaskDone} onClose={endSession} onAnswer={(q, ok) => record(q.itemId, ok)} onGrammarResult={grammarFinish} />}
         {tab === 'skills' && <SkillsSection skills={skills} onAttempt={skillAttempt} onSaveVocab={saveWord} onFixedResult={fixedResult} onSaveWriting={saveWriting} getClient={getClient} level={level()} />}
-        {tab === 'tutor' && <TutorSection backend={backend} readOnly={readOnly} level={level()} onSaveVocab={saveWord} log={log} getIntel={getIntel} onGo={changeTab} />}
+        {tab === 'tutor' && <TutorSection backend={backend} readOnly={readOnly} lang={lang.code} level={level()} onSaveVocab={saveWord} log={log} getIntel={getIntel} onGo={changeTab} />}
         {tab === 'report' && <ReportSection key={tab + today + activity.last?.at} getIntel={getIntel} onGo={changeTab} />}
         {tab === 'placement' && <PlacementSection latest={latestPlacement(placements)} onFinish={finishPlacement} />}
-        {tab === 'review' && <ReviewSection records={review} userwords={userwords} onAnswer={(q, ok) => record(q.itemId, ok)} />}
-        {tab === 'print' && <PrintSection content={content} progress={progress} />}
-        {tab === 'compound' && <CompoundSection items={content.compound} onAnswer={(q, ok) => record(q.itemId, ok)} />}
+        {tab === 'review' && <ReviewSection content={content} records={review} userwords={userwords} onAnswer={(q, ok) => record(q.itemId, ok)} />}
+        {tab === 'print' && <PrintSection content={content} progress={progress} target={lang.target} connectorEg={lang.connectorEg} />}
+        {tab === 'compound' && <CompoundSection connectors={lang.connectors} items={content.compound} onAnswer={(q, ok) => record(q.itemId, ok)} />}
       </div>
-      <BackupBar backend={backend} />
+      <BackupBar backend={rawBackend || backend} />
     </div>
   );
 }

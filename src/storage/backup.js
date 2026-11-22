@@ -17,6 +17,9 @@ const isProtected = (k) => k === 'tab' || k.startsWith('k_') || k === KEYS.backu
 /** مفاتيح V2 المعروفة التي يجب أن تحوي كائن JSON صالحاً (باستثناء schema). */
 const JSON_OBJECT_KEYS = new Set(Object.values(KEYS).filter((k) => k !== KEYS.schema && k !== KEYS.prerestore));
 
+/** eme.de.progress -> eme.progress (مفاتيح لغات التعلم الأخرى تُفحص بنفس قواعد الإنجليزية). */
+const baseKey = (k) => k.replace(/^eme\.[a-z]{2}\./, 'eme.');
+
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** نص JSON لكل مفاتيح التطبيق (V1 وV2) للتنزيل. لا يشمل اللقطة المؤقتة. */
@@ -33,8 +36,9 @@ function validateEntry(k, v) {
   if (k === KEYS.schema) {
     return /^\d+$/.test(v) && Number(v) <= SCHEMA_VERSION ? null : 'إصدار مخطط غير مدعوم (أحدث من هذا التطبيق أو غير صالح)';
   }
-  if (!JSON_OBJECT_KEYS.has(k)) return null;
-  if (k === KEYS.progress) return isValidProgressText(v) ? null : 'بنية التقدم غير صالحة';
+  const bk = baseKey(k);
+  if (!JSON_OBJECT_KEYS.has(bk)) return null;
+  if (bk === KEYS.progress) return isValidProgressText(v) ? null : 'بنية التقدم غير صالحة';
   let o;
   try {
     o = JSON.parse(v);
@@ -42,8 +46,8 @@ function validateEntry(k, v) {
     return 'JSON داخلي غير صالح';
   }
   if (!isPlainObject(o)) return 'بنية غير صالحة';
-  if (k === KEYS.backup && !isPlainObject(o.keys)) return 'بنية النسخة الداخلية غير صالحة';
-  if (k === KEYS.migration && typeof o.state !== 'string') return 'بنية حالة الترحيل غير صالحة';
+  if (bk === KEYS.backup && !isPlainObject(o.keys)) return 'بنية النسخة الداخلية غير صالحة';
+  if (bk === KEYS.migration && typeof o.state !== 'string') return 'بنية حالة الترحيل غير صالحة';
   return null;
 }
 
@@ -118,7 +122,7 @@ export function planImport(backend, text, mode = 'merge') {
       continue;
     }
     // دمج، والمفتاح موجود محلياً بقيمة مختلفة
-    if (k === KEYS.progress) {
+    if (baseKey(k) === KEYS.progress) {
       const merged = mergeProgress(local, value);
       if (merged === null) plan.kept.push(k);
       else if (merged === local) plan.unchanged.push(k);

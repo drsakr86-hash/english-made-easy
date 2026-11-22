@@ -62,7 +62,7 @@ export function pickItems(list, { onlyNew = false, known = [], count = 0, random
  * rows لكل نوع: study {en, ar, ex, exAr} · en2ar/ar2en {n, prompt, dir} · fill {n, prompt}
  * · choose {n, prompt, sub, options} · write {n, prompt, sub} · grammar quiz {lesson, rule, qs:[{n, prompt, options}]}
  */
-export function buildWorksheet({ section, kind, items, rng = Math.random }) {
+export function buildWorksheet({ section, kind, items, rng = Math.random, target = 'بالإنجليزية', connectorEg = 'and / but / so / because / or ...' }) {
   const label = SECTION_LABELS[section];
   if (VOCAB_SECTIONS.includes(section)) {
     if (kind === 'study') {
@@ -72,7 +72,7 @@ export function buildWorksheet({ section, kind, items, rng = Math.random }) {
       return { title: `تدريب: ${label}`, kind, intro: 'اكتب معنى كل عنصر بالعربية.', rows: items.map((x, i) => ({ n: i + 1, prompt: x.en, dir: 'ltr' })), answers: items.map((x, i) => ({ n: i + 1, text: x.ar })) };
     }
     if (kind === 'ar2en') {
-      return { title: `تدريب: ${label}`, kind, intro: 'اكتب ما يقابل كل عنصر بالإنجليزية.', rows: items.map((x, i) => ({ n: i + 1, prompt: x.ar, dir: 'rtl' })), answers: items.map((x, i) => ({ n: i + 1, text: x.en })) };
+      return { title: `تدريب: ${label}`, kind, intro: `اكتب ما يقابل كل عنصر ${target}.`, rows: items.map((x, i) => ({ n: i + 1, prompt: x.ar, dir: 'rtl' })), answers: items.map((x, i) => ({ n: i + 1, text: x.en })) };
     }
     if (kind === 'fill') {
       const ok = items.map((x) => ({ x, b: blankOut(x.en, x.ex) })).filter((r) => r.b);
@@ -101,7 +101,7 @@ export function buildWorksheet({ section, kind, items, rng = Math.random }) {
       return {
         title: 'جمل مركبة',
         kind,
-        intro: 'اكتب أداة الربط المناسبة في الفراغ (and / but / so / because / or ...).',
+        intro: `اكتب أداة الربط المناسبة في الفراغ (${connectorEg}).`,
         rows: items.map((x, i) => ({ n: i + 1, prompt: x.en.replace('___', BLANK), sub: x.ar })),
         answers: items.map((x, i) => ({ n: i + 1, text: x.options[x.answer] })),
       };

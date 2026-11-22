@@ -7,6 +7,7 @@
 - تقارير المراحل في مشروع Claude (claude/…)
 
 ## البنية
+- `src/languages/` سجل اللغات (en, de) · `src/data/languages/de/` محتوى الألمانية · تفاصيل: `reports/V4_0_GERMAN_REPORT.md`
 - `src/data/legacy-content/` محتوى V1 بمعرّفات ثابتة · `src/data/skills/` قراءة/استماع/كتابة · `src/data/tutor/` سيناريوهات · `src/data/placement/` أسئلة المستوى
 - `src/engines/` review، progress (+intelligence)، placement، learning (الخطة)، skills، ai (prompts, client, conversation, pronunciation)
 - `src/storage/` تخزين وترحيل ونسخ احتياطي. مفاتيح V1 لا تُمسّ.
