@@ -29,7 +29,7 @@ export const META = {
     connectorEg: 'und / aber / weil / dass / oder ...',
     connectors:
       'und: إضافة · aber: تناقض · denn: سبب (بترتيب عادي) · weil: سبب (الفعل في النهاية) · dass: أن (الفعل في النهاية) · oder: اختيار · obwohl: رغم أن · deshalb / deswegen: لذلك (الفعل بعدها مباشرة) · wenn: عندما / إذا · als: عندما (ماضٍ) · damit: كي · ob: إن كان',
-    features: { basics: false, placement: false, skills: false, tutor: true },
+    features: { basics: false, placement: true, skills: true, tutor: true },
     reviewed: false, // محتوى أُعدّ بالذكاء الاصطناعي ولم يراجعه ناطق أصلي (يظهر تنبيه للمتعلم)
   },
 };

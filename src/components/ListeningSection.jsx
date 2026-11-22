@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { listening } from '../data/skills/listening.js';
+import { listening as EN_LESSONS } from '../data/skills/listening.js';
 import { canSpeak, speakLines } from './speech.js';
 import { VocabList, LessonList, LessonQuiz } from './SkillParts.jsx';
 
@@ -11,7 +11,7 @@ const STEPS = [
   { title: '5) احفظ الكلمات الجديدة', vocab: true },
 ];
 
-export default function ListeningSection({ stats, onAttempt, onSaveVocab }) {
+export default function ListeningSection({ stats, onAttempt, onSaveVocab, lessons = EN_LESSONS }) {
   const [open, setOpen] = useState(null);
   const [step, setStep] = useState(0);
   const [rate, setRate] = useState(0.85);
@@ -21,7 +21,7 @@ export default function ListeningSection({ stats, onAttempt, onSaveVocab }) {
   const stop = () => { if (stopRef.current) stopRef.current(); stopRef.current = null; setPlaying(false); };
   useEffect(() => () => { if (stopRef.current) stopRef.current(); }, []);
 
-  if (!open) return <LessonList lessons={listening} stats={stats} unit="درس" onOpen={(l) => { setOpen(l); setStep(0); }} />;
+  if (!open) return <LessonList lessons={lessons} stats={stats} unit="درس" onOpen={(l) => { setOpen(l); setStep(0); }} />;
   const S = STEPS[step];
   const go = (n) => { stop(); setStep(n); };
   const play = () => {

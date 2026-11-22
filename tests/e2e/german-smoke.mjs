@@ -1,6 +1,8 @@
 // اختبار متصفح حقيقي لتعدد اللغات (الألمانية). تشغيل: npm run build && npx vite preview --port 4173 --host 127.0.0.1
 // ثم node tests/e2e/german-smoke.mjs (يحتاج playwright عالمياً وChrome). لا يحتاج خادم المدرس: طلباته تُعترض وتُرد محلياً.
 import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { questions as DEQ } from '../../src/data/languages/de/placement.js';
+import { writing as DEW } from '../../src/data/languages/de/skills.js';
 const URL = 'http://127.0.0.1:4173/';
 const results = [];
 const ok = (name, pass, info = '') => { results.push({ name, pass, info }); console.log((pass ? 'PASS ' : 'FAIL ') + name + (info ? ' — ' + info : '')); };
@@ -51,12 +53,54 @@ await page.waitForSelector('h1:has-text("Deutsch leicht gemacht")');
 ok('حفظ لغة التعلم', (await ls('eme.lang')) === '{"lang":"de"}', await ls('eme.lang'));
 ok('تنبيه غياب صوت ألماني على الجهاز', (await page.locator('#root').innerText()).includes('جهازك لا يحوي صوتاً لنطق الألمانية'));
 ok('تنبيه عدم المراجعة البشرية ظاهر', (await page.locator('#root').innerText()).includes('لم يراجعه ناطق أصلي'));
-ok('التبويبات: لا مستواي ولا مهارات', (await page.locator('.tab:has-text("مستواي")').count()) === 0 && (await page.locator('.tab:has-text("مهارات")').count()) === 0);
+ok('التبويبات: مستواي ومهارات متاحان في الألمانية', (await page.locator('.tab:has-text("مستواي")').count()) === 1 && (await page.locator('.tab:has-text("مهارات")').count()) === 1);
 const dash = await page.locator('#root').innerText();
-ok('الرئيسية الألمانية: أصفار حقيقية بلا تقدم الإنجليزية وبلا بطاقة المستوى', dash.includes('0') && !dash.includes('مستواك التقديري') && /الكلمات المتقنة:\s*0\s*من\s*150/.test(dash), dash.slice(0, 160).replace(/\n/g, ' | '));
+ok('الرئيسية الألمانية: أصفار حقيقية بلا تقدم الإنجليزية وبلا بطاقة المستوى', dash.includes('0') && dash.includes('مستواك التقديري') && /الكلمات المتقنة:\s*0\s*من\s*150/.test(dash), dash.slice(0, 160).replace(/\n/g, ' | '));
 await goLearn('كلمات');
 ok('الألمانية: 150 بطاقة', (await cards()) === 150, String(await cards()));
 ok('لا تبويب أساسيات في الألمانية', (await page.locator('.subtab:has-text("أساسيات")').count()) === 0);
+// ---- تحديد المستوى بالألمانية (A1-B1): نجيب كل شيء صحيحاً فنصل B1 ----
+await page.click('.tab:has-text("مستواي")');
+await page.click('button:has-text("ابدأ الاختبار")');
+let answered = 0;
+for (let n = 0; n < 40; n++) {
+  const stemEl = page.locator('.card .en').first();
+  if (!(await stemEl.count())) break;
+  const stem = (await stemEl.innerText()).trim();
+  const q = DEQ.find((x) => x.q === stem);
+  if (!q) break;
+  await page.locator('button.opt', { hasText: new RegExp('^' + q.options[q.answer].replace(/[.*+?^${}()|[\\]\\]/g, '\\$&') + '$') }).first().click();
+  answered++;
+}
+ok('أجبنا كل أسئلة الألمانية (' + DEQ.length + ')', answered === DEQ.length, String(answered));
+await page.waitForSelector('text=مستواك التقديري');
+const pl = await page.locator('#root').innerText();
+ok('نتيجة المستوى B1 وبلا مستويات إنجليزية (C1/C2)', pl.includes('B1') && !pl.includes('C1') && !pl.includes('C2') && !pl.includes('B2'));
+const stored = JSON.parse((await ls('eme.de.placement')) || '{}');
+ok('النتيجة مخزنة في eme.de.placement فقط', stored.results?.[0]?.level === 'B1' && (await ls('eme.placement')) === null, JSON.stringify(stored.results?.[0]?.level));
+
+// ---- المهارات بالألمانية ----
+await page.click('.tab:has-text("مهارات")');
+ok('قراءة ألمانية: 6 دروس', (await page.locator('.card').count()) === 6 && (await page.locator('#root').innerText()).includes('Sich vorstellen'));
+await page.click('.btn:has-text("استماع")');
+ok('استماع ألماني: 4 دروس', (await page.locator('.card').count()) === 4 && (await page.locator('#root').innerText()).includes('Im Café'));
+await page.click('.btn:has-text("كتابة")');
+const t1 = DEW.find((x) => x.id === 't-001');
+await page.locator('.card', { hasText: 'تكوين جملة' }).first().locator('button:has-text("افتح")').click();
+for (const w of t1.answer.replace('.', '').split(' ')) await page.locator('button.chip:not([disabled])', { hasText: new RegExp('^' + w + '$') }).first().click();
+await page.click('button:has-text("تحقق")');
+ok('كتابة ألمانية: ترتيب الجملة يُقبل', (await page.locator('#root').innerText()).includes('صحيح ✅'));
+await page.click('.btn:has-text("رجوع للمهام")');
+const free = DEW.find((x) => x.id === 't-009');
+await page.locator('.card', { hasText: 'كتابة فقرة' }).first().locator('button:has-text("افتح")').click();
+await page.fill('textarea', 'Meine Familie ist klein. Ich habe einen Vater, eine Mutter und einen Bruder. Wir wohnen zusammen in Alexandria und essen jeden Abend gemeinsam. Am Wochenende besuchen wir unsere Großeltern.');
+await page.click('button:has-text("فحص آلي")');
+const chk = await page.locator('#root').innerText();
+ok('فحص الكتابة الحرة بالألمانية: بلا فحص الضمير I، والكلمة المفتاح مقبولة', !chk.includes('الضمير I') && chk.includes('تستخدم كلمة: familie') && chk.includes('تبدأ بحرف كبير') && free.keywords.includes('familie'));
+await page.click('button:has-text("احفظ كتابتي")');
+ok('الكتابة محفوظة في eme.de.skills فقط', JSON.parse((await ls('eme.de.skills')) || '{}').submissions?.length === 1 && (await ls('eme.skills')) === null);
+await page.click('.tab:has-text("الرئيسية")');
+await page.click('.tab:has-text("تعلّم")');
 const first = page.locator('.card').first();
 ok('البطاقة الأولى: der Mann مع الجمع', (await first.innerText()).includes('der Mann') && (await first.innerText()).includes('die Männer'));
 const gcol = await first.locator('.en').evaluate((el) => getComputedStyle(el).color);
@@ -125,7 +169,7 @@ await page.click('button:has-text("ابدأ المحادثة")');
 await page.fill('textarea', 'Hallo, ich heiße Omar.');
 await page.click('button:has-text("إرسال")');
 await page.waitForSelector('.msg:has-text("Wie heißt du?")');
-ok('طلب المدرس يحمل lang=de والمستوى A1 افتراضياً', chatBodies.length === 1 && chatBodies[0].lang === 'de' && chatBodies[0].level === 'A1', JSON.stringify({ lang: chatBodies[0]?.lang, level: chatBodies[0]?.level }));
+ok('طلب المدرس يحمل lang=de ومستوى تحديد المستوى الألماني (B1)', chatBodies.length === 1 && chatBodies[0].lang === 'de' && chatBodies[0].level === 'B1', JSON.stringify({ lang: chatBodies[0]?.lang, level: chatBodies[0]?.level }));
 ok('محادثات المدرس في مفتاح الألمانية فقط', JSON.parse((await ls('eme.de.tutor')) || '{"conversations":[]}').conversations.length === 1 && (await ls('eme.tutor')) === null);
 
 // بقاء اللغة بعد إعادة التحميل

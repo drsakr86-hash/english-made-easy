@@ -30,18 +30,19 @@ export function recordAttempt(skills, kind, id, score, total, now) {
 }
 
 /** مقارنة إجابة ثابتة (ترتيب/تصحيح): لا حساسية للأحرف أو علامات الترقيم أو المسافات. */
-export const checkFixed = (task, text) => ({ correct: norm(text) === norm(task.answer), expected: task.answer });
+export const checkFixed = (task, text) => ({ correct: [task.answer, ...(task.alt || [])].some((a) => norm(text) === norm(a)), expected: task.answer });
 
 /** فحص آلي تقريبي للكتابة الحرة. ليس تقييماً لغوياً. */
-export function checkFree(task, text) {
+export function checkFree(task, text, opts = {}) {
+  const english = opts.english !== false;
   const t = text.trim();
   const words = t ? t.split(/\s+/).length : 0;
   const lower = ' ' + norm(t) + ' ';
   return [
     { id: 'length', label: `الطول: ${words} كلمة (المطلوب ${task.minWords} على الأقل)`, ok: words >= task.minWords },
-    { id: 'capital', label: 'تبدأ بحرف كبير', ok: /^[A-Z]/.test(t) },
+    { id: 'capital', label: 'تبدأ بحرف كبير', ok: english ? /^[A-Z]/.test(t) : /^\p{Lu}/u.test(t) },
     { id: 'end', label: 'تنتهي بعلامة ترقيم (. ؟ !)', ok: /[.!?]$/.test(t) },
-    { id: 'pronoun', label: 'الضمير I بحرف كبير', ok: !/(^|\s)i(\s|'|$)/.test(t) },
+    ...(english ? [{ id: 'pronoun', label: 'الضمير I بحرف كبير', ok: !/(^|\s)i(\s|'|$)/.test(t) }] : []),
     ...task.keywords.map((k) => ({ id: 'kw-' + k, label: `تستخدم كلمة: ${k}`, ok: lower.includes(' ' + k + ' ') || lower.includes(' ' + k + 's ') })),
   ];
 }

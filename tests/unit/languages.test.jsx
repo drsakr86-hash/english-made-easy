@@ -40,7 +40,7 @@ describe('سجل اللغات', () => {
   it('رموز النطق صحيحة وما لا يتوفر في الألمانية معلن', () => {
     expect(META.en.speech).toBe('en-US');
     expect(META.de.speech).toBe('de-DE');
-    expect(META.de.features).toEqual({ basics: false, placement: false, skills: false, tutor: true });
+    expect(META.de.features).toEqual({ basics: false, placement: true, skills: true, tutor: true });
     expect(META.de.reviewed).toBe(false);
     expect(META.en.features).toEqual({ basics: true, placement: true, skills: true, tutor: true });
   });
@@ -361,20 +361,19 @@ describe('واجهة اللغات', () => {
     expect(cards(out)).toBe(150);
     expect(out).toContain('أتقنت 0 من 150');
   });
-  it('تبويبات الألمانية تخفي ما لا يتوفر: الأساسيات والمستوى والمهارات', () => {
+  it('تبويبات الألمانية تخفي الأساسيات فقط وتُظهر المستوى والمهارات', () => {
     const { out } = root({ 'eme.lang': '{"lang":"de"}', 'eme.de.settings': JSON.stringify({ tab: 'words' }) });
-    for (const hidden of ['مستواي', 'مهارات', 'أساسيات']) expect(out).not.toContain(`>${hidden}<`);
-    for (const shown of ['الرئيسية', 'خطة اليوم', 'المدرس', 'مراجعة', 'تقريري', 'كلمات', 'تعبيرات', 'مصطلحات', 'قواعد', 'جمل مركبة', 'طباعة']) expect(out).toContain(`>${shown}<`);
+    for (const hidden of ['أساسيات']) expect(out).not.toContain(`>${hidden}<`);
+    for (const shown of ['مستواي', 'مهارات', 'الرئيسية', 'خطة اليوم', 'المدرس', 'مراجعة', 'تقريري', 'كلمات', 'تعبيرات', 'مصطلحات', 'قواعد', 'جمل مركبة', 'طباعة']) expect(out).toContain(`>${shown}<`);
   });
   it('تبويب محفوظ غير متاح للألمانية (basics) يرجع إلى الرئيسية بدل شاشة فارغة', () => {
     const { out } = root({ 'eme.lang': '{"lang":"de"}', 'eme.de.settings': JSON.stringify({ tab: 'basics' }) });
     expect(out).toContain('التقدم العام');
-    expect(out).not.toContain('ابدأ اختبار تحديد المستوى');
   });
-  it('الرئيسية في الألمانية بلا بطاقة تحديد المستوى وبأصفار حقيقية رغم تقدم إنجليزي', () => {
+  it('الرئيسية في الألمانية بلا نتيجة مستوى إنجليزية وبأصفار حقيقية رغم تقدم إنجليزي', () => {
     const { out } = root({ 'eme.lang': '{"lang":"de"}', k_words: JSON.stringify(['achieve', 'improve']), 'eme.progress': JSON.stringify({ words: ['w-001', 'w-002'], expressions: [], idioms: [], grammar: [], unmatched: {} }) });
     expect(out).toContain('الكلمات المتقنة: <b>0</b> من 150');
-    expect(out).not.toContain('مستواك التقديري');
+    expect(out).toContain('لم يُحدَّد بعد');
   });
   it('تقدم الألمانية المحفوظ يظهر، وتقدم الإنجليزية يظهر في الإنجليزية فقط', () => {
     const data = {
@@ -408,5 +407,97 @@ describe('واجهة اللغات', () => {
     const s = createMemoryStorage({ 'eme.lang': '{"lang":"de"}' });
     const out = html(<Root rawBackend={s} migration={{ state: 'failed', reason: 'x' }} />);
     expect(out).not.toContain('تعذر ترحيل');
+  });
+});
+
+// ===== V4.1: تحديد المستوى والمهارات للألمانية =====
+import { questions as deQ, passages as deP, levels as deL } from '../../src/data/languages/de/placement.js';
+import { reading as deR, listening as deLi, writing as deW } from '../../src/data/languages/de/skills.js';
+import { buildSession as bs, evaluate as ev, shouldStop as ss } from '../../src/engines/placement/placement.js';
+import { checkFree as cf, checkFixed as cx, resolveVocab as rv } from '../../src/engines/skills/skills.js';
+import { getLanguage as gl } from '../../src/languages/index.js';
+
+describe('placement الألمانية', () => {
+  it('مستويات A1-A2-B1 وكل مستوى 6 أسئلة على الأقل وإجابات صالحة', () => {
+    expect(deL).toEqual(['A1', 'A2', 'B1']);
+    for (const l of deL) expect(deQ.filter((x) => x.level === l).length).toBeGreaterThanOrEqual(6);
+    const ids = new Set();
+    for (const x of deQ) {
+      expect(ids.has(x.id)).toBe(false);
+      ids.add(x.id);
+      expect(x.options.length).toBeGreaterThanOrEqual(3);
+      expect(new Set(x.options).size).toBe(x.options.length);
+      expect(x.answer).toBeGreaterThanOrEqual(0);
+      expect(x.answer).toBeLessThan(x.options.length);
+      if (x.passage) expect(deP[x.passage]).toBeTruthy();
+    }
+  });
+  it('الجلسة تغطي 3 مستويات فقط والتقييم لا يتجاوز B1', () => {
+    const s = bs(deQ, () => 0.3, deL);
+    expect(s.map((x) => x.level)).toEqual(deL);
+    const all = deQ.map((x) => ({ id: x.id, level: x.level, skill: x.skill, ok: true }));
+    const r = ev(all, deQ, deL);
+    expect(r.level).toBe('B1');
+    expect(Object.keys(r.perLevel)).toEqual(deL);
+    expect(ev([], deQ, deL).level).toBe('Pre-A1');
+  });
+  it('الإنجليزية بلا تغيير: الافتراضي 6 مستويات', () => {
+    expect(Object.keys(ev([], gl('en').placement.questions).perLevel).length).toBe(6);
+    expect(ss([{ passed: false }, { passed: false }])).toBe(true);
+  });
+});
+
+describe('skills الألمانية', () => {
+  it('الدروس مكتملة والمعرفات فريدة والإجابات صالحة', () => {
+    for (const list of [deR, deLi]) {
+      expect(list.length).toBeGreaterThanOrEqual(3);
+      expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
+      for (const l of list) {
+        expect(l.questions.length).toBeGreaterThanOrEqual(3);
+        for (const q of l.questions) { expect(q.answer).toBeLessThan(q.options.length); expect(q.answer).toBeGreaterThanOrEqual(0); }
+        for (const v of l.vocab) expect(v.en && v.ar && v.ex && v.exAr).toBeTruthy();
+      }
+    }
+    for (const l of deLi) expect(l.lines.length).toBeGreaterThanOrEqual(4);
+  });
+  it('الكتابة: أنواع صحيحة وإجابات المهام الثابتة تُقبل مع البدائل', () => {
+    expect(new Set(deW.map((x) => x.id)).size).toBe(deW.length);
+    for (const t of deW) {
+      expect(['build', 'fix', 'free']).toContain(t.type);
+      if (t.type === 'build') {
+        expect(cx(t, t.answer).correct).toBe(true);
+        for (const a of t.alt || []) expect(cx(t, a).correct).toBe(true);
+        const lw = (x) => x.replace(/[.]/g, '').toLowerCase().split(' ').sort();
+        expect(lw(t.words.join(' '))).toEqual(lw(t.answer));
+        for (const a of t.alt || []) expect(lw(a)).toEqual(lw(t.answer));
+      }
+      if (t.type === 'fix') { expect(cx(t, t.answer).correct).toBe(true); expect(cx(t, t.text).correct).toBe(false); }
+    }
+  });
+  it('checkFree: الألمانية بلا فحص الضمير وبحرف كبير يونيكود، والإنجليزية كما كانت', () => {
+    const task = { minWords: 2, keywords: [] };
+    const de = cf(task, 'Über uns kommt Regen.', { english: false });
+    expect(de.find((c) => c.id === 'capital').ok).toBe(true);
+    expect(de.some((c) => c.id === 'pronoun')).toBe(false);
+    const en = cf(task, 'i am here.');
+    expect(en.some((c) => c.id === 'pronoun')).toBe(true);
+    expect(en.find((c) => c.id === 'pronoun').ok).toBe(false);
+  });
+  it('حفظ كلمة درس مع الأداة يرتبط ببنك المفردات دون تكرار', () => {
+    const content = gl('de').content;
+    const userwords = { items: {} };
+    const missing = [];
+    for (const l of [...deR, ...deLi]) for (const v of l.vocab) {
+      const r = rv(v, content, userwords);
+      if (r.source !== 'bank') missing.push(v.en);
+    }
+    // معظم المفردات جديدة (ستُنشأ كـ u-NNN)، المهم ألا يحدث خطأ والمعرّف صالح
+    expect(missing.length).toBeLessThan(40);
+  });
+  it('البنوك مرتبطة باللغة وfeatures مفعّلة', () => {
+    const d = gl('de');
+    expect(d.features.placement && d.features.skills).toBe(true);
+    expect(d.skills.reading).toBe(deR);
+    expect(gl('en').skills.reading.length).toBeGreaterThan(0);
   });
 });

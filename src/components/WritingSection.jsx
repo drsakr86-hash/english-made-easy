@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { writing } from '../data/skills/writing.js';
+import { writing as EN_TASKS } from '../data/skills/writing.js';
 import { checkFixed, checkFree } from '../engines/skills/skills.js';
 import { errorText } from '../engines/ai/client.js';
 import { LEVELS, LIMITS } from '../engines/ai/prompts.js';
@@ -47,13 +47,13 @@ function Fix({ task, onResult }) {
   );
 }
 
-function AiReview({ text, getClient, level }) {
+function AiReview({ text, getClient, level, lang }) {
   const [state, setState] = useState(null); // null | 'busy' | {error} | {reply, corrections}
   const client = getClient();
   const tooLong = text.length > LIMITS.maxChars;
   const run = async () => {
     setState('busy');
-    const out = await client.chat({ level: LEVELS.includes(level) ? level : 'A2', mode: 'writing', messages: [{ role: 'user', content: text.trim() }] });
+    const out = await client.chat({ ...(lang !== 'en' ? { lang } : {}), level: LEVELS.includes(level) ? level : 'A2', mode: 'writing', messages: [{ role: 'user', content: text.trim() }] });
     setState(out.ok ? { reply: out.reply, corrections: out.corrections } : { error: out.error });
   };
   return (
@@ -82,7 +82,7 @@ function AiReview({ text, getClient, level }) {
   );
 }
 
-function Free({ task, onSave, saved, getClient, level }) {
+function Free({ task, onSave, saved, getClient, level, lang }) {
   const [text, setText] = useState('');
   const [checks, setChecks] = useState(null);
   return (
@@ -90,10 +90,10 @@ function Free({ task, onSave, saved, getClient, level }) {
       <div className="small">{task.prompt}</div>
       <textarea className="inp" value={text} onChange={(e) => { setText(e.target.value); setChecks(null); }} placeholder="Write here…" />
       <div className="row" style={{ marginTop: 8 }}>
-        <button className="btn" disabled={!text.trim()} onClick={() => setChecks(checkFree(task, text))}>فحص آلي</button>
-        <button className="btn on" disabled={!text.trim()} onClick={() => { onSave(task.id, text, checks || checkFree(task, text)); setText(''); setChecks(null); }}>احفظ كتابتي</button>
+        <button className="btn" disabled={!text.trim()} onClick={() => setChecks(checkFree(task, text, { english: lang === 'en' }))}>فحص آلي</button>
+        <button className="btn on" disabled={!text.trim()} onClick={() => { onSave(task.id, text, checks || checkFree(task, text, { english: lang === 'en' })); setText(''); setChecks(null); }}>احفظ كتابتي</button>
       </div>
-      <AiReview key={text} text={text} getClient={getClient} level={level} />
+      <AiReview key={text} text={text} getClient={getClient} level={level} lang={lang} />
       {checks && (
         <div className="rule">
           <div className="small">فحص آلي تقريبي للشكل فقط (الطول والحروف والترقيم والكلمات المطلوبة). لا يقيّم صحة القواعد ولا جودة المعنى.</div>
@@ -110,7 +110,7 @@ function Free({ task, onSave, saved, getClient, level }) {
   );
 }
 
-export default function WritingSection({ skills, onFixedResult, onSave, getClient, level }) {
+export default function WritingSection({ skills, onFixedResult, onSave, getClient, level, tasks = EN_TASKS, lang = 'en' }) {
   const [open, setOpen] = useState(null);
   const [mine, setMine] = useState(false);
   if (mine) {
@@ -128,14 +128,14 @@ export default function WritingSection({ skills, onFixedResult, onSave, getClien
         <button className="btn" style={{ marginBottom: 8 }} onClick={() => setOpen(null)}>رجوع للمهام</button>
         {open.type === 'build' && <Build key={open.id} task={open} onResult={onFixedResult} />}
         {open.type === 'fix' && <Fix key={open.id} task={open} onResult={onFixedResult} />}
-        {open.type === 'free' && <Free key={open.id} task={open} onSave={onSave} saved={skills.submissions.filter((s) => s.taskId === open.id)} getClient={getClient} level={level} />}
+        {open.type === 'free' && <Free key={open.id} task={open} onSave={onSave} saved={skills.submissions.filter((s) => s.taskId === open.id)} getClient={getClient} level={level} lang={lang} />}
       </div>
     );
   }
   return (
     <div>
       <button className="btn" style={{ marginBottom: 8 }} onClick={() => setMine(true)}>كتاباتي ({skills.submissions.length})</button>
-      {writing.map((t) => {
+      {tasks.map((t) => {
         const st = skills.writing[t.id];
         const n = skills.submissions.filter((s) => s.taskId === t.id).length;
         return (

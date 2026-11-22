@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { questions, passages, LEVELS } from '../data/placement/questions.js';
+import { questions as EN_Q, passages as EN_P, LEVELS as EN_L } from '../data/placement/questions.js';
+
+const EN_BANK = { questions: EN_Q, passages: EN_P, levels: EN_L };
 import { levelLabel } from '../modules/levels.js';
 import { buildSession, evaluate, levelPassed, shouldStop, canRetake, canRetakeAt } from '../engines/placement/placement.js';
 
@@ -10,7 +12,7 @@ function Disclaimer() {
   return <div className="small">النتيجة تقديرية لمساعدتك على اختيار نقطة البداية، وليست شهادة رسمية.</div>;
 }
 
-function Result({ result }) {
+function Result({ result, levels }) {
   return (
     <div>
       <div className="card score">
@@ -18,7 +20,7 @@ function Result({ result }) {
         <div className="small">{levelLabel(result.level)}</div>
       </div>
       <div className="card">
-        {LEVELS.map((l) => {
+        {levels.map((l) => {
           const r = result.perLevel[l];
           return (
             <div key={l} className="top">
@@ -36,8 +38,9 @@ function Result({ result }) {
   );
 }
 
-function Runner({ onDone }) {
-  const [session] = useState(() => buildSession(questions));
+function Runner({ onDone, bank }) {
+  const { questions, passages, levels } = bank;
+  const [session] = useState(() => buildSession(questions, Math.random, levels));
   const [li, setLi] = useState(0);
   const [qi, setQi] = useState(0);
   const [answers, setAnswers] = useState([]);
@@ -56,7 +59,7 @@ function Runner({ onDone }) {
     const correct = mine.filter((x) => x.ok).length;
     const results = [...levelResults, { level: lv.level, passed: levelPassed(correct, lv.questions.length) }];
     setLevelResults(results);
-    if (li + 1 >= session.length || shouldStop(results)) return onDone(evaluate(nextAnswers, questions));
+    if (li + 1 >= session.length || shouldStop(results)) return onDone(evaluate(nextAnswers, questions, levels));
     setLi(li + 1);
     setQi(0);
   };
@@ -73,18 +76,18 @@ function Runner({ onDone }) {
   );
 }
 
-export default function PlacementSection({ latest, onFinish }) {
+export default function PlacementSection({ latest, onFinish, bank = EN_BANK }) {
   const [state, setState] = useState('home');
   const [result, setResult] = useState(null);
   const [now] = useState(() => new Date());
 
   if (state === 'run') {
-    return <Runner onDone={(r) => { const full = { ...r, at: new Date().toISOString() }; setResult(full); onFinish(full); setState('result'); }} />;
+    return <Runner bank={bank} onDone={(r) => { const full = { ...r, at: new Date().toISOString() }; setResult(full); onFinish(full); setState('result'); }} />;
   }
   if (state === 'result' && result) {
     return (
       <div>
-        <Result result={result} />
+        <Result result={result} levels={bank.levels} />
         <button className="next" onClick={() => setState('home')}>رجوع</button>
       </div>
     );
@@ -105,7 +108,7 @@ export default function PlacementSection({ latest, onFinish }) {
           <div className="notice">يمكنك إعادة الاختبار بعد {fmt(canRetakeAt(latest))} حتى تعكس النتيجة تقدمك فعلاً.</div>
         )}
       </div>
-      {latest && <Result result={latest} />}
+      {latest && <Result result={latest} levels={bank.levels} />}
     </div>
   );
 }

@@ -268,10 +268,10 @@ export default function App({ backend, migration, lang = getLanguage('en'), rawB
         {tab === 'basics' && <GrammarSection lessons={content.basics} done={basics.done} onComplete={completeBasic} onResult={record} unit="درساً" />}
         {tab === 'grammar' && <GrammarSection lessons={content.grammar} done={progress.grammar} onComplete={complete} onResult={record} />}
         {tab === 'plan' && <PlanSection content={content} userwords={userwords} plan={plans[today] || null} minutes={planMinutes} onMinutes={changeMinutes} onCreate={createPlan} onTaskDone={planTaskDone} onClose={endSession} onAnswer={(q, ok) => record(q.itemId, ok)} onGrammarResult={grammarFinish} />}
-        {tab === 'skills' && <SkillsSection skills={skills} onAttempt={skillAttempt} onSaveVocab={saveWord} onFixedResult={fixedResult} onSaveWriting={saveWriting} getClient={getClient} level={level()} />}
+        {tab === 'skills' && <SkillsSection skills={skills} onAttempt={skillAttempt} onSaveVocab={saveWord} onFixedResult={fixedResult} onSaveWriting={saveWriting} getClient={getClient} level={level()} data={lang.skills} lang={lang.code} />}
         {tab === 'tutor' && <TutorSection backend={backend} readOnly={readOnly} lang={lang.code} level={level()} onSaveVocab={saveWord} log={log} getIntel={getIntel} onGo={changeTab} />}
         {tab === 'report' && <ReportSection key={tab + today + activity.last?.at} getIntel={getIntel} onGo={changeTab} />}
-        {tab === 'placement' && <PlacementSection latest={latestPlacement(placements)} onFinish={finishPlacement} />}
+        {tab === 'placement' && <PlacementSection latest={latestPlacement(placements)} onFinish={finishPlacement} bank={lang.placement} />}
         {tab === 'review' && <ReviewSection content={content} records={review} userwords={userwords} onAnswer={(q, ok) => record(q.itemId, ok)} />}
         {tab === 'print' && <PrintSection content={content} progress={progress} target={lang.target} connectorEg={lang.connectorEg} />}
         {tab === 'compound' && <CompoundSection connectors={lang.connectors} items={content.compound} onAnswer={(q, ok) => record(q.itemId, ok)} />}

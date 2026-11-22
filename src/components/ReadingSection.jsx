@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { reading } from '../data/skills/reading.js';
+import { reading as EN_LESSONS } from '../data/skills/reading.js';
 import { speak } from './speech.js';
 import { VocabList, LessonList, LessonQuiz } from './SkillParts.jsx';
 
-export default function ReadingSection({ stats, onAttempt, onSaveVocab }) {
+export default function ReadingSection({ stats, onAttempt, onSaveVocab, lessons = EN_LESSONS }) {
   const [open, setOpen] = useState(null);
   const [quiz, setQuiz] = useState(false);
   const [showAr, setShowAr] = useState(false);
-  if (!open) return <LessonList lessons={reading} stats={stats} unit="درس" onOpen={(l) => { setOpen(l); setShowAr(false); }} />;
+  if (!open) return <LessonList lessons={lessons} stats={stats} unit="درس" onOpen={(l) => { setOpen(l); setShowAr(false); }} />;
   if (quiz) return <LessonQuiz lesson={open} onFinish={(s, t) => { onAttempt('reading', open.id, s, t); setQuiz(false); }} />;
   return (
     <div>

@@ -21,8 +21,8 @@ function shuffle(a, rng) {
  * يبني جلسة الاختبار: مستويات من A1 صعوداً. داخل كل مستوى تأتي أسئلة المفردات والقواعد مخلوطة
  * ثم كتلة القراءة (نص وأسئلته بترتيبها). تُخلط الخيارات وتُحسب الإجابة بقيمتها.
  */
-export function buildSession(questions, rng = Math.random) {
-  return LEVELS.map((level) => {
+export function buildSession(questions, rng = Math.random, levels = LEVELS) {
+  return levels.map((level) => {
     const inLevel = questions.filter((x) => x.level === level);
     const plain = shuffle(inLevel.filter((x) => !x.passage), rng);
     const reading = inLevel.filter((x) => x.passage);
@@ -45,10 +45,10 @@ export function shouldStop(levelResults) {
  * answers: [{ id, level, skill, ok }] لما أُجيب فعلاً.
  * totals: عدد أسئلة كل مستوى في البنك (الأسئلة غير المعروضة تُحسب غير مجتازة).
  */
-export function evaluate(answers, questions) {
+export function evaluate(answers, questions, levels = LEVELS) {
   const perLevel = {};
   const perSkill = {};
-  for (const level of LEVELS) {
+  for (const level of levels) {
     const total = questions.filter((x) => x.level === level).length;
     const mine = answers.filter((a) => a.level === level);
     const correct = mine.filter((a) => a.ok).length;
@@ -60,7 +60,7 @@ export function evaluate(answers, questions) {
     if (a.ok) perSkill[a.skill].correct++;
   }
   let estimated = 'Pre-A1';
-  for (const level of LEVELS) {
+  for (const level of levels) {
     if (!perLevel[level].passed) break;
     estimated = level;
   }
